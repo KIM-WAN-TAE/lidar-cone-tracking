@@ -1,14 +1,22 @@
-[한국어](README.md) · **English**　 /　[All projects](https://github.com/KIM-WAN-TAE/KIM-WAN-TAE/blob/main/README.en.md)　 /　[CI](https://github.com/KIM-WAN-TAE/lidar-cone-tracking/actions/workflows/checks.yml)
+[한국어](README.md) · **English**　 /　[All projects](https://github.com/KIM-WAN-TAE?tab=repositories)　 /　[CI](https://github.com/KIM-WAN-TAE/lidar-cone-tracking/actions/workflows/checks.yml)
 
 # LiDAR cone tracking
 
-## Code overview
+## When to use it
 
-Pairing left and right cones by index can produce a sudden kink when one boundary disappears. This MACARON experiment uses a single visible boundary to estimate a path through partial observations.
+When cones on one side of a track disappear, this node estimates the centerline from the visible side. It consumes labeled LiDAR points and publishes a path and target for RViz.
 
-**Contribution** · The RANSAC threshold uses perpendicular distance, so point spacing does not change the tolerance. A local normal supplies the inward offset when only one boundary survives.
+> **Example** · On a straight 3 m track, left cones at y = 1.5 m give a centerline at y = 0 after a 1.5 m inward shift. On a bend the shift is perpendicular to the local track direction.
 
-[`z_lidar_cone_detection.py`](z_lidar_cone_detection.py) · [`track_geometry.py`](track_geometry.py) · [`track_node.py`](track_node.py)
+## How it works
+
+| Source by feature | What the code does |
+| --- | --- |
+| [Extract](z_lidar_cone_detection.py#L19-L33) | Find the centers of clusters shorter than 1 m and keep points 0.2–5 m ahead. |
+| [Fit each side](track_geometry.py#L7-L24) | RANSAC tries candidate lines and rejects points too far from a line. Each side is fitted independently. |
+| [Recover the path](track_geometry.py#L27-L46) | Offset the edge with the longer visible span. If both disappear, delete stale path and target markers. |
+
+**My contribution** · I implemented single-boundary recovery so the planner can work without matched cone pairs. The node visualizes the result and sends no steering commands.
 
 [Architecture](#system-architecture) · [Quick start](#quick-start)
 
@@ -54,13 +62,18 @@ flowchart TB
 
 </details>
 
-### Component interfaces
+<details>
+<summary>Component interfaces and source files</summary>
 
 | Component | Input | Output and design decision |
 | --- | --- | --- |
 | [Cluster extraction](z_lidar_cone_detection.py) | Labeled points | Reduce each eligible group to a centroid. Verify label layout before using a different driver. |
 | [Geometry](track_geometry.py) | Left and right coordinate lists | Reject outliers and offset along the local normal. A missing side does not require synthetic cone pairs. |
 | [ROS adapter](track_node.py) | PointCloud on `/cone` | Publish MarkerArray on `/marker_array`. Empty point sets produce DELETE markers. |
+
+[`z_lidar_cone_detection.py`](z_lidar_cone_detection.py) · [`track_geometry.py`](track_geometry.py) · [`track_node.py`](track_node.py)
+
+</details>
 
 ## Quick start
 

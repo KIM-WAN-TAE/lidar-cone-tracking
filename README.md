@@ -1,14 +1,22 @@
-**한국어** · [English](README.en.md)　 /　[전체 프로젝트](https://github.com/KIM-WAN-TAE)　 /　[CI](https://github.com/KIM-WAN-TAE/lidar-cone-tracking/actions/workflows/checks.yml)
+**한국어** · [English](README.en.md)　 /　[전체 프로젝트](https://github.com/KIM-WAN-TAE?tab=repositories)　 /　[CI](https://github.com/KIM-WAN-TAE/lidar-cone-tracking/actions/workflows/checks.yml)
 
 # LiDAR 콘 트랙 경로 추정
 
-## 코드 개요
+## 언제 사용하나요?
 
-곡선에서 한쪽 콘이 가려지면 좌우를 순서대로 짝지어 만든 중앙선이 갑자기 꺾입니다. MACARON 트랙 주행 프로젝트에서는 한쪽 경계만으로도 진행 경로를 추정하는 방법을 실험했습니다.
+콘으로 만든 트랙에서 한쪽 경계가 가려져도 차량이 따라갈 중앙선을 추정합니다. 입력은 군집 라벨이 붙은 LiDAR 점이고, 출력은 RViz에 표시할 경로와 목표점입니다.
 
-**주요 기여** · 콘 간격이 달라져도 같은 거리 기준으로 이상점을 거르도록 수직 거리를 사용했습니다. 한쪽 경계만 보이면 그 경계의 접선에 수직인 방향으로 경로를 옮깁니다.
+> **예시** · 폭 3 m인 직선 트랙에서 왼쪽 콘이 모두 y = 1.5 m에 있으면, 안쪽으로 1.5 m 이동한 중앙선은 y = 0입니다. 곡선에서는 각 지점의 진행 방향에 수직으로 이동합니다.
 
-[`z_lidar_cone_detection.py`](z_lidar_cone_detection.py) · [`track_geometry.py`](track_geometry.py) · [`track_node.py`](track_node.py)
+## 핵심 기능과 동작 원리
+
+| 기능별 코드 | 처리 방식과 결과 |
+| --- | --- |
+| [콘 추출](z_lidar_cone_detection.py#L19-L33) | 높이 차가 1 m 미만인 군집의 중심을 구하고 차량 앞 0.2–5 m 구간만 사용합니다. |
+| [경계 추정](track_geometry.py#L7-L24) | 좌우를 따로 처리합니다. RANSAC으로 직선 후보를 반복해서 만들고 선에서 멀리 떨어진 점을 걸러냅니다. |
+| [경로 복원](track_geometry.py#L27-L46) | 관측 길이가 긴 경계를 안쪽으로 옮깁니다. 양쪽 모두 사라지면 이전 경로와 목표 표시를 지웁니다. |
+
+**주요 기여** · 콘을 좌우 한 쌍씩 대응시키지 않아도 경로를 계산하도록 구현했습니다. 노드는 경로를 시각화하며 조향 명령은 보내지 않습니다.
 
 [아키텍처](#system-architecture) · [빠른 실행](#빠른-실행)
 
@@ -54,13 +62,18 @@ flowchart TB
 
 </details>
 
-### Component interfaces
+<details>
+<summary>Component interfaces and source files</summary>
 
 | Component | Input | Output and design decision |
 | --- | --- | --- |
 | [Cluster extraction](z_lidar_cone_detection.py) | Labeled points | Reduce each eligible group to a centroid. Verify label layout before using a different driver. |
 | [Geometry](track_geometry.py) | Left and right coordinate lists | Reject outliers and offset along the local normal. A missing side does not require synthetic cone pairs. |
 | [ROS adapter](track_node.py) | PointCloud on `/cone` | Publish MarkerArray on `/marker_array`. Empty point sets produce DELETE markers. |
+
+[`z_lidar_cone_detection.py`](z_lidar_cone_detection.py) · [`track_geometry.py`](track_geometry.py) · [`track_node.py`](track_node.py)
+
+</details>
 
 ## 빠른 실행
 
