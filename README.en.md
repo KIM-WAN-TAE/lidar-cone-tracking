@@ -4,9 +4,52 @@
 
 Pairing left and right cones by index can produce a sudden kink when one boundary disappears. This MACARON experiment uses a single visible boundary to estimate a path through partial observations.
 
+<img src="docs/portfolio/cone-observations.png" alt="Detected cones and RViz markers from the project" width="640">
+
+The original project view pairs camera detections with RViz markers. The geometry code below starts with cone coordinates. The next figure isolates what happens when one boundary disappears.
+
 ![Synthetic track with a partial and a missing right side](track-example.png)
 
 [Recreate the figure](plot_example.py) with Matplotlib. Both panels use the same longer boundary. The isolated point above it is rejected.
+
+## System architecture
+
+The ROS adapter publishes a path for inspection in RViz. Geometry can be tested with plain coordinate pairs, independently of the sensor driver.
+
+```mermaid
+flowchart TD
+A["LiDAR clusters"] --> B["Cone centroids on /cone"]
+B --> C["Forward filter and side split"]
+C --> D["Fit each boundary with RANSAC"]
+D --> E{"Any usable boundary?"}
+E -->|Yes| F["Offset the longer edge inward"]
+E -->|No| G["Delete stale markers"]
+F --> H["/marker_array"]
+G --> H
+```
+
+### Component interfaces
+
+| Component | Input | Output and design decision |
+| --- | --- | --- |
+| [Cluster extraction](z_lidar_cone_detection.py) | Labeled points | Reduce each eligible group to a centroid. Verify label layout before using a different driver. |
+| [Geometry](track_geometry.py) | Left and right coordinate lists | Reject outliers and offset along the local normal. A missing side does not require synthetic cone pairs. |
+| [ROS adapter](track_node.py) | PointCloud on `/cone` | Publish MarkerArray on `/marker_array`. Empty point sets produce DELETE markers. |
+
+## A one-sided track
+
+With a straight boundary 1.5 m from the center, all three lateral coordinates return to zero.
+
+```bash
+python3 - <<'PY'
+from track_geometry import centerline
+print(centerline([(1, 1.5), (2, 1.5), (3, 1.5)], []))
+PY
+```
+
+```text
+[[1.0, 0.0], [2.0, 0.0], [3.0, 0.0]]
+```
 
 ## From points to a path
 
@@ -17,10 +60,9 @@ Pairing left and right cones by index can produce a sudden kink when one boundar
 
 ## Evidence and limits
 
-The team qualified for the 2024 student vehicle competition final in fifth place. The synthetic tests cover missing boundaries, outliers, empty inputs and termination when a goal is unreachable. Replaying the event would require the sensor logs and vehicle controller.
+The team qualified for the 2024 student vehicle competition final in fifth place out of 42 teams. The synthetic tests cover missing boundaries, outliers, empty inputs and termination when a goal is unreachable. Replaying the event would require the sensor logs and vehicle controller.
 
 With a ROS 1 `sensor_msgs/PointCloud` stream on `/cone`, run `python3 track_node.py` and inspect `/marker_array` in RViz. A single straight-line fit can miss tight curves. This node publishes visualization markers only.
-
 
 ## Local checks
 
