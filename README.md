@@ -16,6 +16,11 @@
 
 The ROS adapter publishes a path for inspection in RViz. Geometry can be tested with plain coordinate pairs, independently of the sensor driver.
 
+[![Reconstructing a cone track](docs/architecture/system.svg)](docs/architecture/system.svg)
+
+<details>
+<summary>Mermaid 다이어그램 펼치기</summary>
+
 ```mermaid
 flowchart TD
 A["LiDAR clusters"] --> B["Cone centroids on /cone"]
@@ -27,6 +32,8 @@ E -->|No| G["Delete stale markers"]
 F --> H["/marker_array"]
 G --> H
 ```
+
+</details>
 
 ### Component interfaces
 
