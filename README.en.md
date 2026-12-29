@@ -14,23 +14,34 @@ The original project view pairs camera detections with RViz markers. The geometr
 
 ## System architecture
 
-The ROS adapter publishes a path for inspection in RViz. Geometry can be tested with plain coordinate pairs, independently of the sensor driver.
+The longer fitted edge determines the inward normal. A single side is sufficient. Empty marker layers are deleted individually.
 
-[![Reconstructing a cone track](docs/architecture/system.svg)](docs/architecture/system.svg)
+[![LiDAR centroids to RViz markers](docs/architecture/system.svg)](docs/architecture/system.svg)
 
 <details>
 <summary>View the Mermaid diagram</summary>
 
 ```mermaid
-flowchart TD
-A["LiDAR clusters"] --> B["Cone centroids on /cone"]
-B --> C["Forward filter and side split"]
-C --> D["Fit each boundary with RANSAC"]
-D --> E{"Any usable boundary?"}
-E -->|Yes| F["Offset the longer edge inward"]
-E -->|No| G["Delete stale markers"]
-F --> H["/marker_array"]
-G --> H
+flowchart TB
+    A(["object3D · PointCloud · Last channel carries cluster IDs"])
+    B["ConeDetection · Centroid for each cluster with Δz &lt; 1 m"]
+    C["MissionTracking.point_callback · 0.2 &lt; x &lt; 5.0 m"]
+    D["Left RANSAC · 0.2 &lt; y &lt; 3.0 m"]
+    E["Right RANSAC · −3.0 &lt; y &lt; −0.2 m"]
+    F{"centerline() · Longer span · left wins ties"}
+    G["Inward offset · half_width = 1.5 m"]
+    H(["Empty path · No follow point"])
+    I(["/marker_array · MarkerArray · ADD / DELETE"])
+    A -->|"cluster labels"| B
+    B -->|"/cone"| C
+    C -->|"y &gt; 0"| D
+    C -->|"y &lt; 0"| E
+    D -->|"left inliers"| F
+    E -->|"right inliers"| F
+    F -->|"usable edge"| G
+    F -->|"neither side"| H
+    G -->|"path · target"| I
+    H -->|"clear empty layers"| I
 ```
 
 </details>
