@@ -14,7 +14,7 @@
 
 ## System architecture
 
-The longer fitted edge determines the inward normal. A single side is sufficient. Empty marker layers are deleted individually.
+**Can the car estimate a path with cones on only one side?** Yes. The planner fits each boundary independently. It shifts the longer usable edge inward by 1.5 m by default. When neither side has a usable edge, it clears the path markers in RViz.
 
 [![LiDAR centroids to RViz markers](docs/architecture/system.svg)](docs/architecture/system.svg)
 
@@ -23,15 +23,23 @@ The longer fitted edge determines the inward normal. A single side is sufficient
 
 ```mermaid
 flowchart TB
-    A(["object3D · PointCloud · Last channel carries cluster IDs"])
-    B["ConeDetection · Centroid for each cluster with Δz &lt; 1 m"]
-    C["MissionTracking.point_callback · 0.2 &lt; x &lt; 5.0 m"]
-    D["Left RANSAC · 0.2 &lt; y &lt; 3.0 m"]
-    E["Right RANSAC · −3.0 &lt; y &lt; −0.2 m"]
-    F{"centerline() · Longer span · left wins ties"}
-    G["Inward offset · half_width = 1.5 m"]
-    H(["Empty path · No follow point"])
+    A(["object3D · PointCloud · The last channel identifies each cluster"])
+    B["ConeDetection · Keep centers of clusters under 1 m tall"]
+    C["MissionTracking.point_callback · Keep cones 0.2 to 5 m ahead"]
+    D["Fit left edge · RANSAC · 0.2 &lt; y &lt; 3 m"]
+    E["Fit right edge · RANSAC · −3 &lt; y &lt; −0.2 m"]
+    F{"centerline() · Which fitted edge spans farther?"}
+    G["Shift toward the center · half_width = 1.5 m"]
+    H(["No usable edge · Clear the old path and target"])
     I(["/marker_array · MarkerArray · ADD / DELETE"])
+    classDef source fill:#f2f5f9,stroke:#728399,color:#2b435e,stroke-width:2px
+    class A source
+    classDef operation fill:#ebf4ff,stroke:#447bbc,color:#123f77,stroke-width:2px
+    class B,C,D,E,G operation
+    classDef decision fill:#fff5dc,stroke:#b7761a,color:#7a4505,stroke-width:2px
+    class F,H decision
+    classDef result fill:#e4f7f1,stroke:#238270,color:#085949,stroke-width:2px
+    class I result
     A -->|"cluster labels"| B
     B -->|"/cone"| C
     C -->|"y &gt; 0"| D
