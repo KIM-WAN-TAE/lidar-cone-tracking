@@ -2,15 +2,15 @@
 
 # LiDAR cone tracking
 
+## Code overview
+
 Pairing left and right cones by index can produce a sudden kink when one boundary disappears. This MACARON experiment uses a single visible boundary to estimate a path through partial observations.
 
-<img src="docs/portfolio/cone-observations.png" alt="Detected cones and RViz markers from the project" width="640">
+**Contribution** · The RANSAC threshold uses perpendicular distance, so point spacing does not change the tolerance. A local normal supplies the inward offset when only one boundary survives.
 
-The original project view pairs camera detections with RViz markers. The geometry code below starts with cone coordinates. The next figure isolates what happens when one boundary disappears.
+[`z_lidar_cone_detection.py`](z_lidar_cone_detection.py) · [`track_geometry.py`](track_geometry.py) · [`track_node.py`](track_node.py)
 
-![Synthetic track with a partial and a missing right side](track-example.png)
-
-[Recreate the figure](plot_example.py) with Matplotlib. Both panels use the same longer boundary. The isolated point above it is rejected.
+[Architecture](#system-architecture) · [Quick start](#quick-start)
 
 ## System architecture
 
@@ -62,6 +62,40 @@ flowchart TB
 | [Geometry](track_geometry.py) | Left and right coordinate lists | Reject outliers and offset along the local normal. A missing side does not require synthetic cone pairs. |
 | [ROS adapter](track_node.py) | PointCloud on `/cone` | Publish MarkerArray on `/marker_array`. Empty point sets produce DELETE markers. |
 
+## Quick start
+
+<details>
+<summary>Get this branch</summary>
+
+```bash
+git clone --branch main --single-branch https://github.com/KIM-WAN-TAE/lidar-cone-tracking.git
+cd lidar-cone-tracking
+```
+
+</details>
+
+**Python 3.12** · From the repository root
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+Expect `OK` after 5 tests. The one-sided example below produces zero lateral offset at all three points.
+
+### Run the full workflow
+
+Replay labeled `object3D` points under ROS 1. Run `python3 z_lidar_cone_detection.py` and `python3 track_node.py` in separate terminals, then inspect `/marker_array` in RViz.
+
+## Reference image
+
+<img src="docs/portfolio/cone-observations.png" alt="Detected cones and RViz markers from the project" width="640">
+
+The original project view pairs camera detections with RViz markers. The geometry code below starts with cone coordinates. The next figure isolates what happens when one boundary disappears.
+
+![Synthetic track with a partial and a missing right side](track-example.png)
+
+[Recreate the figure](plot_example.py) with Matplotlib. Both panels use the same longer boundary. The isolated point above it is rejected.
+
 ## A one-sided track
 
 With a straight boundary 1.5 m from the center, all three lateral coordinates return to zero.
@@ -89,9 +123,3 @@ PY
 The team qualified for the 2024 student vehicle competition final in fifth place out of 42 teams. The synthetic tests cover missing boundaries, outliers, empty inputs and termination when a goal is unreachable. Replaying the event would require the sensor logs and vehicle controller.
 
 With a ROS 1 `sensor_msgs/PointCloud` stream on `/cone`, run `python3 track_node.py` and inspect `/marker_array` in RViz. A single straight-line fit can miss tight curves. This node publishes visualization markers only.
-
-## Local checks
-
-```bash
-python3 -m unittest discover -s tests -v
-```

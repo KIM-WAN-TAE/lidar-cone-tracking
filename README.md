@@ -2,15 +2,15 @@
 
 # LiDAR 콘 트랙 경로 추정
 
+## 코드 개요
+
 곡선에서 한쪽 콘이 가려지면 좌우를 순서대로 짝지어 만든 중앙선이 갑자기 꺾입니다. MACARON 트랙 주행 프로젝트에서는 한쪽 경계만으로도 진행 경로를 추정하는 방법을 실험했습니다.
 
-<img src="docs/portfolio/cone-observations.png" alt="Detected cones and RViz markers from the project" width="640">
+**주요 기여** · 콘 간격이 달라져도 같은 거리 기준으로 이상점을 거르도록 수직 거리를 사용했습니다. 한쪽 경계만 보이면 그 경계의 접선에 수직인 방향으로 경로를 옮깁니다.
 
-프로젝트 당시 카메라 검출과 RViz 관측 화면입니다. 이 저장소의 경로 계산은 콘 좌표부터 시작합니다. 아래 합성 예시에서는 한쪽 경계만 가렸을 때 경로가 어떻게 달라지는지 비교합니다.
+[`z_lidar_cone_detection.py`](z_lidar_cone_detection.py) · [`track_geometry.py`](track_geometry.py) · [`track_node.py`](track_node.py)
 
-![오른쪽 경계의 일부 또는 전부가 사라진 두 조건을 비교한 합성 예시](track-example.png)
-
-위 그림은 [합성 좌표로 생성한 예시](plot_example.py)입니다. 두 조건 모두 노란 경계가 더 길어 같은 중앙 경로를 선택합니다. 주황색으로 표시된 위쪽 점은 직선 모델에서 제외됩니다.
+[아키텍처](#system-architecture) · [빠른 실행](#빠른-실행)
 
 ## System architecture
 
@@ -62,6 +62,40 @@ flowchart TB
 | [Geometry](track_geometry.py) | Left and right coordinate lists | Reject outliers and offset along the local normal. A missing side does not require synthetic cone pairs. |
 | [ROS adapter](track_node.py) | PointCloud on `/cone` | Publish MarkerArray on `/marker_array`. Empty point sets produce DELETE markers. |
 
+## 빠른 실행
+
+<details>
+<summary>이 브랜치 내려받기</summary>
+
+```bash
+git clone --branch main --single-branch https://github.com/KIM-WAN-TAE/lidar-cone-tracking.git
+cd lidar-cone-tracking
+```
+
+</details>
+
+**Python 3.12** · 저장소 루트에서 실행합니다.
+
+```bash
+python3 -m unittest discover -s tests -v
+```
+
+5개 테스트가 통과하면 `OK`가 표시됩니다. 아래 예시에서 왼쪽 경계만 주면 중앙선의 y 좌표가 모두 0이 됩니다.
+
+### 실제 구동 조건과 순서
+
+ROS 1에서 군집 라벨이 있는 `object3D`를 재생합니다. 별도 터미널에서 `python3 z_lidar_cone_detection.py`와 `python3 track_node.py`를 실행하고 RViz의 `/marker_array`를 확인합니다.
+
+## 실험 화면
+
+<img src="docs/portfolio/cone-observations.png" alt="Detected cones and RViz markers from the project" width="640">
+
+프로젝트 당시 카메라 검출과 RViz 관측 화면입니다. 이 저장소의 경로 계산은 콘 좌표부터 시작합니다. 아래 합성 예시에서는 한쪽 경계만 가렸을 때 경로가 어떻게 달라지는지 비교합니다.
+
+![오른쪽 경계의 일부 또는 전부가 사라진 두 조건을 비교한 합성 예시](track-example.png)
+
+위 그림은 [합성 좌표로 생성한 예시](plot_example.py)입니다. 두 조건 모두 노란 경계가 더 길어 같은 중앙 경로를 선택합니다. 주황색으로 표시된 위쪽 점은 직선 모델에서 제외됩니다.
+
 ## 한쪽 경계만 남긴 최소 예시
 
 직선 경계가 중심에서 1.5 m 떨어졌다고 두면 세 점 모두 횡방향 좌표가 0으로 돌아옵니다.
@@ -89,9 +123,3 @@ PY
 2024년 국제 대학생 창작자동차 경진대회에서 팀이 예선 42팀 중 5위로 본선에 진출했습니다. 아래 테스트는 공개 코드의 한쪽 경계 복원, 이상점, 빈 입력, 경로 탐색 종료 조건을 검증합니다. 대회 주행을 재현하려면 원본 센서 기록과 차량 제어기가 필요합니다.
 
 ROS 1에서 `/cone`에 `sensor_msgs/PointCloud`가 들어오면 `python3 track_node.py`로 시작합니다. RViz에서 `/marker_array`를 확인하세요. 급커브에서는 단일 직선 적합이 실제 경계를 놓칠 수 있습니다. 이 노드는 시각화만 수행합니다.
-
-## 로컬 검증
-
-```bash
-python3 -m unittest discover -s tests -v
-```
