@@ -28,15 +28,20 @@
 
 차량이 한쪽 콘만 볼 수 있어도 트랙 폭을 알면 중앙선을 추정할 수 있습니다. 이 노드의 최종 출력은 RViz에 표시되는 경로와 목표점입니다.
 
+[![LiDAR · 콘이 한쪽에만 보여도 중앙선을 찾는 방법](docs/architecture/system.ko.svg)](docs/architecture/system.ko.svg)
+
+<details>
+<summary>단계별 동작 설명</summary>
+
 1. **콘 후보 추출** · `object3D`의 마지막 채널로 점들을 군집별로 묶습니다. 높이 차가 1 m 미만인 군집의 중심을 `/cone`으로 보내고 차량 앞 0.2–5 m 구간을 남깁니다.
 2. **경계 선택** · 차량 기준 좌우로 나눈 뒤 각 쪽에서 RANSAC으로 직선 후보에 가까운 점을 남깁니다. 남은 점을 순서대로 이은 길이가 더 긴 쪽을 기준으로 삼습니다.
 3. **중앙선과 목표점 계산** · 이웃한 점에서 진행 방향을 구해 안쪽으로 수직으로 1.5 m 이동합니다. 경로에서 설정한 전방 거리 이상인 첫 점을 목표로 고르고, 거기까지 닿지 않으면 마지막 점을 씁니다.
 4. **화면 갱신** · 경로가 있으면 `/marker_array`로 표시를 추가합니다. 양쪽 경계를 모두 잃으면 기존 표시를 삭제해 지난 경로가 현재 결과처럼 남지 않게 합니다. 조향은 별도 제어기가 맡습니다.
 
-[![LiDAR 콘 트랙 경로 추정 시스템 구성과 데이터 흐름](docs/architecture/system.svg)](docs/architecture/system.svg)
+</details>
 
 <details>
-<summary>Mermaid 구조도 보기</summary>
+<summary>세부 처리 흐름 보기 · Mermaid</summary>
 
 ```mermaid
 flowchart TB

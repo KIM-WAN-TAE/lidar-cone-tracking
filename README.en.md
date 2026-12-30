@@ -26,15 +26,20 @@ When cones on one side of a track disappear, this node estimates the centerline 
 
 One visible row of cones and a known track width are enough to estimate a centerline. The node outputs a path and a target point for RViz.
 
+[![LiDAR · Estimating a path from one row of cones](docs/architecture/system.svg)](docs/architecture/system.svg)
+
+<details>
+<summary>How each step works</summary>
+
 1. **Extract candidates** · Group points by the last channel of `object3D`. Send centroids of clusters under 1 m tall to `/cone` and keep those 0.2–5 m ahead.
 2. **Choose a boundary** · Split the cones by side. RANSAC retains points near a candidate line on each side. Compare the lengths traced through the retained points and use the longer edge.
 3. **Compute the target** · Estimate local direction from neighboring points and shift inward by 1.5 m along the normal. Choose the first path point at or beyond the look-ahead distance, falling back to the last point.
 4. **Refresh the display** · Publish markers on `/marker_array`. If neither boundary is usable, delete the previous path and target so stale guidance disappears. Steering belongs to a separate controller.
 
-[![LiDAR centroids to RViz markers](docs/architecture/system.svg)](docs/architecture/system.svg)
+</details>
 
 <details>
-<summary>View the Mermaid diagram</summary>
+<summary>View detailed flow · Mermaid</summary>
 
 ```mermaid
 flowchart TB
