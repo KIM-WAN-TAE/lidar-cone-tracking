@@ -24,9 +24,9 @@ When cones on one side of a track disappear, this node estimates the centerline 
 
 [한국어](README.md#시스템-아키텍처) · **English**
 
-One visible row of cones and a known track width are enough to estimate a centerline. The node outputs a path and a target point for RViz.
+The node takes the longer visible boundary and **offsets it 1.5 m inward**. This works with a single row of cones. If both rows disappear, the node clears the previous path and target from RViz.
 
-[![LiDAR · Estimating a path from one row of cones](docs/architecture/system.svg)](docs/architecture/system.svg)
+[![LiDAR · Estimating a centerline from one cone boundary](docs/architecture/system.svg)](docs/architecture/system.svg)
 
 <details>
 <summary>How each step works</summary>

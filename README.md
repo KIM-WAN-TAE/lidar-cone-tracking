@@ -26,9 +26,9 @@
 
 **한국어** · [English](README.en.md#system-architecture)
 
-차량이 한쪽 콘만 볼 수 있어도 트랙 폭을 알면 중앙선을 추정할 수 있습니다. 이 노드의 최종 출력은 RViz에 표시되는 경로와 목표점입니다.
+좌우 콘을 짝지을 필요 없이 **관측 길이가 긴 경계를 안쪽으로 1.5 m** 옮겨 중앙선을 추정합니다. 양쪽 경계를 모두 잃으면 RViz에서 이전 경로와 목표점을 지워 오래된 정보가 남지 않게 합니다.
 
-[![LiDAR · 콘이 한쪽에만 보여도 중앙선을 찾는 방법](docs/architecture/system.ko.svg)](docs/architecture/system.ko.svg)
+[![LiDAR · 한쪽 콘 경계에서 중앙선 추정](docs/architecture/system.ko.svg)](docs/architecture/system.ko.svg)
 
 <details>
 <summary>단계별 동작 설명</summary>
