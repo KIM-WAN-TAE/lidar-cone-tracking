@@ -18,16 +18,25 @@
 
 **주요 기여** · 콘을 좌우 한 쌍씩 대응시키지 않아도 경로를 계산하도록 구현했습니다. 노드는 경로를 시각화하며 조향 명령은 보내지 않습니다.
 
-[아키텍처](#system-architecture) · [빠른 실행](#빠른-실행)
+[아키텍처](#시스템-아키텍처) · [빠른 실행](#빠른-실행)
 
-## System architecture
+<a name="system-architecture"></a>
 
-**Can the car estimate a path with cones on only one side?** Yes. The planner fits each boundary independently. It shifts the longer usable edge inward by 1.5 m by default. When neither side has a usable edge, it clears the path markers in RViz.
+## 시스템 아키텍처
 
-[![LiDAR centroids to RViz markers](docs/architecture/system.svg)](docs/architecture/system.svg)
+**한국어** · [English](README.en.md#system-architecture)
+
+차량이 한쪽 콘만 볼 수 있어도 트랙 폭을 알면 중앙선을 추정할 수 있습니다. 이 노드의 최종 출력은 RViz에 표시되는 경로와 목표점입니다.
+
+1. **콘 후보 추출** · `object3D`의 마지막 채널로 점들을 군집별로 묶습니다. 높이 차가 1 m 미만인 군집의 중심을 `/cone`으로 보내고 차량 앞 0.2–5 m 구간을 남깁니다.
+2. **경계 선택** · 차량 기준 좌우로 나눈 뒤 각 쪽에서 RANSAC으로 직선 후보에 가까운 점을 남깁니다. 남은 점을 순서대로 이은 길이가 더 긴 쪽을 기준으로 삼습니다.
+3. **중앙선과 목표점 계산** · 이웃한 점에서 진행 방향을 구해 안쪽으로 수직으로 1.5 m 이동합니다. 경로에서 설정한 전방 거리 이상인 첫 점을 목표로 고르고, 거기까지 닿지 않으면 마지막 점을 씁니다.
+4. **화면 갱신** · 경로가 있으면 `/marker_array`로 표시를 추가합니다. 양쪽 경계를 모두 잃으면 기존 표시를 삭제해 지난 경로가 현재 결과처럼 남지 않게 합니다. 조향은 별도 제어기가 맡습니다.
+
+[![LiDAR 콘 트랙 경로 추정 시스템 구성과 데이터 흐름](docs/architecture/system.svg)](docs/architecture/system.svg)
 
 <details>
-<summary>View the Mermaid diagram</summary>
+<summary>Mermaid 구조도 보기</summary>
 
 ```mermaid
 flowchart TB
@@ -63,13 +72,13 @@ flowchart TB
 </details>
 
 <details>
-<summary>Component interfaces and source files</summary>
+<summary>관련 소스와 인터페이스</summary>
 
-| Component | Input | Output and design decision |
+| 구성 요소 | 입력 | 처리와 출력 |
 | --- | --- | --- |
-| [Cluster extraction](z_lidar_cone_detection.py) | Labeled points | Reduce each eligible group to a centroid. Verify label layout before using a different driver. |
-| [Geometry](track_geometry.py) | Left and right coordinate lists | Reject outliers and offset along the local normal. A missing side does not require synthetic cone pairs. |
-| [ROS adapter](track_node.py) | PointCloud on `/cone` | Publish MarkerArray on `/marker_array`. Empty point sets produce DELETE markers. |
+| [군집 추출](z_lidar_cone_detection.py) | 군집 번호가 붙은 점 | 높이 기준을 통과한 군집을 중심점으로 줄입니다. |
+| [경로 계산](track_geometry.py) | 좌우 경계점 | 이상점을 거르고 한쪽 경계의 수직 방향으로 이동합니다. |
+| [ROS 노드](track_node.py) | ` | cone` 점군/경로가 비면 `/marker_array`로 삭제 표시를 보냅니다. |
 
 [`z_lidar_cone_detection.py`](z_lidar_cone_detection.py) · [`track_geometry.py`](track_geometry.py) · [`track_node.py`](track_node.py)
 
